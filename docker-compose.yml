@@ -1,0 +1,55 @@
+# Docker Compose for AI Agent System
+# Single instance with resource constraints to match assignment requirements
+
+version: '3.8'
+
+services:
+  ai-agent:
+    build: .
+    container_name: ai-agent-system
+    ports:
+      - "8000:8000"
+    
+    # Resource constraints (1 CPU, 1 GB RAM)
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+        reservations:
+          cpus: '1.0'
+          memory: 512M
+    
+    # Environment configuration
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LOG_LEVEL=INFO
+      - WORKER_POOL_SIZE=2
+    
+    # Volume for logs persistence
+    volumes:
+      - ./logs:/app/logs
+      - ./ai_agent.log:/app/ai_agent.log
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# Named volume for logs
+volumes:
+  logs:
+    driver: local
